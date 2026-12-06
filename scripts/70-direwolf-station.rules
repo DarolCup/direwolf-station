@@ -1,0 +1,2 @@
+# Before 73-seat-late.rules so systemd-logind applies uaccess to the logged-in user.
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="04b4", ATTRS{idProduct}=="2412", TAG+="uaccess"

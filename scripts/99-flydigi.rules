@@ -1,0 +1,15 @@
+# Flydigi controllers in DInput mode expose a vendor HID interface on
+# 04b4:2412 (interface 2, usage page 0xFFA0) that carries the configuration
+# protocol. Without this rule /dev/hidraw* is root:root 0600.
+#
+# Install:
+#   sudo cp scripts/99-flydigi.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules
+#   sudo udevadm trigger
+#
+# Then unplug/replug the controller (or switch it to DInput again).
+# TAG+="uaccess" grants the locally logged-in user an ACL via systemd-logind.
+# If your session does not set that up, replace MODE/TAG with MODE="0666"
+# (this interface can only reconfigure the pad, but 0666 is still broad).
+
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04b4", ATTRS{idProduct}=="2412", MODE="0660", TAG+="uaccess"

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Run flyctl straight from a checkout, without installing anything.
+# Usage: scripts/flyctl doctor
+# Resolve symlinks so `ln -s .../scripts/flyctl ~/.local/bin/flyctl` works.
+self=$(readlink -f -- "$0" 2>/dev/null || printf '%s' "$0")
+here=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd)
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m flydigi "$@"
