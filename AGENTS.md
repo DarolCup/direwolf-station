@@ -3,7 +3,9 @@
 Native Linux/Qt configurator focused on model 95 (97 is untested). Read README,
 docs/ARCHITECTURE.md and docs/REPORT-RU.md first. docs/legacy is historical,
 not current guidance. Never enable firmware/DFU or arbitrary HID commands.
-Do not change drivers, game settings, Wine prefixes or other projects.
+Do not install/replace/unload drivers, change game settings, Wine prefixes or other projects.
+XInput temporarily releases interface 0 from xpad using libusb auto-detach;
+restore it on every exit. Do not hold it between operations. See xinput.py.
 
 All writes through controller.apply: preserve unknown bytes, exact fp3 blob
 validation, fresh snapshot check, durable backup, exact ACKs, full RAM read-back

@@ -18,7 +18,7 @@ def main(argv=None):
                 if d.is_flydigi_dinput:print(d.describe())
             return 0
         info,cfg=C.read(args.slot)
-        if args.cmd=='info':print(f'{info.model_name} | firmware {info.firmware} | battery raw {info.battery} | {info.connection_name}')
+        if args.cmd=='info':print(f'{info.model_name} | firmware {info.firmware} | battery raw {info.battery} | {info.connection_name} | {info.mode}')
         elif args.cmd=='dump':print(cfg.summary())
         elif args.cmd=='backup':print(C.backup(cfg.to_bytes(),info,args.slot))
         else:

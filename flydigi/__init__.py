@@ -7,7 +7,7 @@ no third-party dependencies.
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .blob import GamepadConfig
 from .device_catalog import DEVICES, device_code, model_name

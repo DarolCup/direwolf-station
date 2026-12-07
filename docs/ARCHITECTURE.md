@@ -33,3 +33,26 @@ The `docs/legacy` folder is archived research from the earlier project,
 not current product documentation. In particular its claims about Wine support,
 battery percentages, physical C/Z controls, and hardware verification are not
 current assurances. See REPORT-RU.md for measured facts.
+
+## XInput (0.2.0)
+
+`xinput.py` uses ctypes with system libusb; no Python USB dependency. Sysfs
+selects only Flydigi Direwolf 3 045e:028e, verifies product again on the opened
+handle, configuration 1 and interrupt endpoints 81/05. libusb wraps a precisely
+selected usbfs fd. It requires xpad, enables auto-detach, claims interface 0,
+and releases/reattaches it in every context-manager exit. No set_configuration,
+USB reset, module unload or firmware command is used.
+
+The XInput allowlist permits only info, active slot, config read/full write and
+save handshake. All packets are 15 bytes with additive checksum. Replies are
+marked at offset 14; ordinary gameplay reports cannot acknowledge commands.
+Only active slots 0..3 are read/written; switching is not implemented. Exactly
+84 consistent parcels are required. Writer accepts exact packet ACK only and
+never repeats a write after a missing ACK. Read-only active-slot queries have
+bounded retries: fp3 ignored the first query after a full RAM write in testing.
+After save ACK, wait 8 seconds for commit before verification and reattaching.
+
+GUI chooses DInput when present, otherwise XInput. In XInput startup only detects
+the device; reading is explicit, avoiding unexpected game disconnection. Normal
+editing holds no USB handle. Joystick test identifies the USB ancestor, because
+xpad names this controller Microsoft X-Box 360 pad rather than Flydigi.

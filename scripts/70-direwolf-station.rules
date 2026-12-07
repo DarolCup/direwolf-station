@@ -1,2 +1,4 @@
 # Before 73-seat-late.rules so systemd-logind applies uaccess to the logged-in user.
 SUBSYSTEM=="hidraw", KERNEL=="hidraw*", ATTRS{idVendor}=="04b4", ATTRS{idProduct}=="2412", TAG+="uaccess"
+# XInput: restrict usbfs access to this product string, not all Xbox 360 pads.
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="045e", ATTR{idProduct}=="028e", ATTR{manufacturer}=="Flydigi", ATTR{product}=="Flydigi Direwolf 3", TAG+="uaccess"

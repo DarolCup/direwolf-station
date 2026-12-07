@@ -28,3 +28,15 @@ from the MIT predecessor/reference tests.
 Flydigi and model names belong to their respective owners; no affiliation.
 PySide6 is installed separately from PyPI, not vendored; see its Qt/PySide
 license terms. The installer does not redistribute the Windows program.
+
+## XInput transport (0.2.0)
+
+[paulmiro/flugdiggi](https://github.com/paulmiro/flugdiggi), inspected
+`core/src/usb.rs`, `protocol.rs`, `transfer.rs`, `config.rs`: per-interface
+libusb auto-detach, xpad restoration, active-slot restriction, post-save settle,
+and motion settings. This project targets Vader 4 Pro; its save byte order and
+partial-write logic were not copied blindly. Direwolf 3 uses the already measured
+big-endian random-id/save handshake. Transport code here was independently
+written with Python ctypes/libusb; reference source license is Unlicense.
+Also cross-checked classic XInput framing and replies against the MIT macOS
+reference and flydigictl. libusb API: https://libusb.sourceforge.io/api-1.0/group__libusb__dev.html

@@ -50,6 +50,7 @@ def patch(cfg, changes):
                 raise ConfigError('Неподдерживаемый режим гироскопа.')
             if any(value[i] not in (*BUTTONS,255) for i in (1,7)):
                 raise ConfigError('Недопустимая кнопка включения гироскопа.')
+            for i in (3,4,5):integer(value[i],0,100)
             out.raw[137:145]=bytes(value)
         elif key=='vibration':
             if len(value)!=9: raise ConfigError('Нужно 9 параметров вибрации.')

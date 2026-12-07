@@ -140,6 +140,7 @@ class DeviceInfo:
     cpu: int
     connection: int
     motion: int
+    mode: str = "DInput"
 
     @property
     def connection_name(self) -> str:

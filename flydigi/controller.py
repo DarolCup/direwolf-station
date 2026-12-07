@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import fcntl, hashlib, json, os, time
-from .hidraw import Hidraw, find_dinput
+from .hidraw import Hidraw, find_dinput, DeviceNotFound
 from .protocol import Session, ProtocolError
 from .settings import validate_blob, diff, equivalent, EDITABLE
 
@@ -14,8 +14,13 @@ def connect():
     with (DATA/'device.lock').open('a') as lock:
         try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError: raise ProtocolError('Геймпад занят другим экземпляром Direwolf Station.')
-        with Hidraw(find_dinput()) as link:
-            s=Session(link); info=s.get_device_info()
+        try:
+            dev=find_dinput(); link=Hidraw(dev); session_type=Session
+        except DeviceNotFound:
+            from .xinput import USBLink, XSession, find_xinput
+            link=USBLink(find_xinput()); session_type=XSession
+        with link:
+            s=session_type(link); info=s.get_device_info()
             if info.device_id not in (95,97): raise ProtocolError('Запись разрешена только для Direwolf 3 (95/97).')
             yield s,info
 

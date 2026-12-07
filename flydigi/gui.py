@@ -84,12 +84,12 @@ class Window(QMainWindow):
         side=QVBoxLayout(); brand=label('◈  DIREWOLF\n     STATION');brand.setObjectName('brand');side.addWidget(brand)
         side.addWidget(label('LINUX · NATIVE HID',True));self.nav=QListWidget();self.nav.setFixedWidth(210)
         self.nav.addItems(['Обзор','Кнопки и Turbo','Стики','Триггеры','Гироскоп','Вибрация','Макросы','Тест геймпада','Копии и сведения']);side.addWidget(self.nav)
-        side.addWidget(label('Direwolf 3 · USB DInput\nНезависимый проект\nБез обновления прошивки',True));outer.addLayout(side)
+        side.addWidget(label('Direwolf 3 · USB\nDInput / XInput\nБез обновления прошивки',True));outer.addLayout(side)
         main=QVBoxLayout();outer.addLayout(main,1)
         head=QHBoxLayout();self.heading=label('Direwolf 3');self.heading.setObjectName('title');head.addWidget(self.heading);head.addStretch()
         self.slot=combo({i:f'Профиль {i+1}' for i in range(4)});head.addWidget(self.slot)
         self.read_button=QPushButton('Подключить / перечитать');self.read_button.clicked.connect(self.reload);head.addWidget(self.read_button);main.addLayout(head)
-        self.status=label('Подключи геймпад по USB в режиме DInput (O + A).',True);main.addWidget(self.status)
+        self.status=label('Подключи геймпад по USB. Поддерживаются DInput и XInput.',True);main.addWidget(self.status)
         self.stack=QStackedWidget();main.addWidget(self.stack,1);self.nav.currentRowChanged.connect(self.navigate)
         self.overview();self.buttons_page();self.curve_page(True);self.curve_page(False);self.motion_page();self.vibration_page();self.macros_page();self.tester_page();self.backups_page()
         footer=QHBoxLayout();self.changes=label('Изменения применяются только кнопкой справа.',True);footer.addWidget(self.changes,1)
@@ -97,18 +97,18 @@ class Window(QMainWindow):
         self.apply_button=QPushButton('Применить к геймпаду');self.apply_button.setObjectName('primary');self.apply_button.clicked.connect(self.apply_changes);footer.addWidget(self.apply_button);main.addLayout(footer)
         self.slot.currentIndexChanged.connect(self.slot_changed);self.nav.setCurrentRow(0);self.set_busy(False)
         self.timer=QTimer(self);self.timer.timeout.connect(self.poll_js);self.timer.start(30)
-        QTimer.singleShot(100,self.reload)
+        QTimer.singleShot(100,self.auto_connect)
     def page(self,description):
         content=QWidget();layout=QVBoxLayout(content);layout.setSpacing(15);layout.addWidget(label(description,True))
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(content);self.stack.addWidget(scroll);return layout
     def group(self,layout,title):
         box=QGroupBox(title);form=QFormLayout(box);form.setSpacing(12);layout.addWidget(box);return form
     def overview(self):
-        l=self.page('Настройка профиля в памяти геймпада. Сначала загрузи профиль, затем измени нужные параметры.')
+        l=self.page('Настройка профиля в DInput или XInput. В XInput геймпад временно отключается от игры на время чтения/записи; после операции xpad возвращается автоматически.')
         l.addWidget(Pad());self.device_text=label('Устройство ещё не прочитано.');l.addWidget(self.device_text)
         f=self.group(l,'Профиль');self.title_edit=QLineEdit();self.title_edit.setMaxLength(10);f.addRow('Название',self.title_edit)
         l.addWidget(label('Доступно: M1/M2, назначения и Turbo, кривые стиков и триггеров, гироскоп, вибрация и макросы. Для игры можно вернуться в XInput сочетанием O + X.'))
-        l.addWidget(label('Протокол настройки проверяется отдельно от поведения в играх. Прошивка, облако, драйверная эмуляция клавиатуры/мыши и эффекты для других моделей не поддерживаются.',True));l.addStretch()
+        l.addWidget(label('В XInput редактируется только активный профиль. Не запускай обмен во время игры. Прошивка, облако и драйверная эмуляция клавиатуры/мыши не поддерживаются.',True));l.addStretch()
     def buttons_page(self):
         l=self.page('Кнопки Direwolf 3. Turbo: 1 — пока удерживаешь, 2 — переключатель. Частота — значение протокола, не измеренные Гц.')
         self.keys=QTableWidget(len(BUTTONS),4);self.keys.setHorizontalHeaderLabels(['Кнопка','Назначение','Turbo','Частота']);self.keys.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch);self.keys.verticalHeader().hide();self.keys.setMinimumHeight(650);self.key_widgets={}
@@ -140,9 +140,14 @@ class Window(QMainWindow):
                 (w.currentIndexChanged if isinstance(w,QComboBox) else w.valueChanged).connect(curve.update)
         l.addStretch()
     def motion_page(self):
-        l=self.page('Встроенное преобразование гироскопа в стик. Действие в XInput и в игре требует проверки. Преобразование в мышь через Windows-драйвер недоступно.')
+        l=self.page('Гироскоп обрабатывает сам геймпад: поворот → правый стик для прицеливания, наклон → левый стик для руля. Кнопка активации работает на геймпаде; приложение можно закрыть после сохранения.')
+        row=QHBoxLayout()
+        for title,mode in [('Выключить', 'off'),('Шутер · удерживать LT','fps'),('Гонки · переключать Y','racing')]:
+            b=QPushButton(title);b.clicked.connect(lambda checked=False,mode=mode:self.gyro_preset(mode));row.addWidget(b)
+        l.addLayout(row)
+        l.addWidget(label('Быстрые настройки изменяют редактор. Для записи нажми «Применить». В режиме удержания движение действует, пока нажата выбранная кнопка; в режиме переключения повторное нажатие выключает гироскоп.',True))
         f=self.group(l,'Гироскоп');controls=[combo({0:'Выключен',1:'Левый стик',2:'Правый стик'}),combo({255:'Нет',**BUTTONS}),combo({0:'Переключение',1:'Удержание'}),number(),number(),number(),combo({0:'FPS',1:'Гонки'}),combo({255:'Нет',**BUTTONS})]
-        for name,w in zip(['Назначение','Кнопка включения','Активация','Мёртвая зона','Чувствительность X','Чувствительность Y','Режим','Вторая кнопка'],controls):f.addRow(name,w)
+        for name,w in zip(['Назначение','Кнопка включения','Активация','Компенсация мёртвой зоны','Чувствительность X','Чувствительность Y','Режим','Вторая кнопка'],controls):f.addRow(name,w)
         self.fields['motion']=controls;l.addStretch()
     def vibration_page(self):
         l=self.page('Диапазоны моторов: 0…255; сила: 0…100. Изменения касаются сохранённых настроек, тестовая вибрация не запускается.')
@@ -185,6 +190,16 @@ class Window(QMainWindow):
         if self.job and self.job.isRunning():return
         self.set_busy(True);self.status.setText('Обмен данными с геймпадом…')
         self.job=Job(fn,self);self.job.done.connect(callback);self.job.failed.connect(self.error);self.job.finished.connect(lambda:self.set_busy(False));self.job.start()
+    def gyro_preset(self,mode):
+        controls=self.fields['motion']
+        if mode=='off':self.set_value(controls[0],0);return
+        vals=[2,12,1,8,25,20,0,255] if mode=='fps' else [1,8,0,8,25,20,1,255]
+        for w,v in zip(controls,vals):self.set_value(w,v)
+    def auto_connect(self):
+        from .xinput import candidates
+        if candidates():
+            self.status.setText('Обнаружен XInput. Нажми «Подключить / перечитать»: во время обмена игра временно потеряет геймпад.')
+        else:self.reload()
     def reload(self):
         if self.cfg:
             try:dirty=bool(self.collect())
@@ -193,8 +208,8 @@ class Window(QMainWindow):
         slot=self.slot.currentData();self.run_job(lambda:C.read(slot),lambda result:self.loaded(result,slot))
     def loaded(self,result,slot):
         self.info,self.cfg=result;self.loaded_slot=slot;self.populate(self.cfg)
-        self.device_text.setText(f'{self.info.model_name} · USB · прошивка {self.info.firmware}\nПрофиль {slot+1} · 840 байт · протокол 3.1 · батарея: код {self.info.battery} (не проценты)')
-        self.status.setText('Профиль прочитан. Можно редактировать настройки.');self.changes.setText('На геймпад ничего не записано.')
+        self.device_text.setText(f'{self.info.model_name} · USB {self.info.mode} · прошивка {self.info.firmware}\nПрофиль {slot+1} · 840 байт · протокол 3.1 · батарея: код {self.info.battery} (не проценты)')
+        self.status.setText(f'Профиль прочитан через {self.info.mode}. '+('xpad возвращён, геймпад доступен играм.' if self.info.mode=='XInput' else 'Можно редактировать настройки.'));self.changes.setText('На геймпад ничего не записано.')
     def populate(self,cfg):
         self.title_edit.setText(cfg.title);self.initial={'title':cfg.title,'keys':{}}
         for k,widgets in self.key_widgets.items():
@@ -230,7 +245,7 @@ class Window(QMainWindow):
             self.run_job(lambda:C.apply(self.cfg.to_bytes(),new.to_bytes(),self.loaded_slot,persist),self.applied)
         except Exception as e:self.error(str(e))
     def applied(self,result):
-        path,self.cfg=result;self.populate(self.cfg);self.status.setText('Запись и повторное чтение совпали.');self.changes.setText('Копия: '+str(path))
+        path,self.cfg=result;self.populate(self.cfg);self.status.setText('Запись и повторное чтение совпали. '+('XInput / xpad восстановлен.' if self.info.mode=='XInput' else ''));self.changes.setText('Копия: '+str(path))
     def export(self):
         if not self.cfg:return self.error('Сначала прочитай профиль.')
         path=C.backup(self.cfg.to_bytes(),self.info,self.loaded_slot);self.status.setText('Экспорт: '+str(path))
@@ -254,7 +269,9 @@ class Window(QMainWindow):
         for p in sorted(Path('/sys/class/input').glob('js*')):
             try:
                 name=(p/'device/name').read_text().strip()
-                if 'flydigi' not in name.lower():continue
+                usb=(p/'device').resolve()
+                is_flydigi=any((parent/'product').is_file() and 'flydigi' in (parent/'product').read_text().lower() for parent in (usb,*usb.parents))
+                if 'flydigi' not in name.lower() and not is_flydigi:continue
                 self.jsfd=os.open('/dev/input/'+p.name,os.O_RDONLY|os.O_NONBLOCK);self.jsname=name;return
             except OSError:continue
         self.live.setPlainText('Доступный joystick Flydigi не найден. Проверь режим и права /dev/input/js*.')
