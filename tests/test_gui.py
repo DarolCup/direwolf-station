@@ -54,4 +54,14 @@ class GuiTests(unittest.TestCase):
     def test_grouped_navigation(self):
         self.assertEqual(self.w.nav.count(),6)
         self.assertEqual(self.w.stack.count(),6)
-        self.assertEqual(self.w.stack.widget(3).count(),3)
+        self.assertEqual(self.w.stack.widget(5).count(),4)
+    def test_reference_tabs_and_profile_sync(self):
+        self.w.tabs.setCurrentIndex(3)
+        self.assertEqual(self.w.stack.currentIndex(),3)
+        self.w.profiles.setCurrentRow(1)
+        self.assertEqual(self.w.slot.currentData(),1)
+        self.assertFalse(self.w.apply_button.isEnabled())
+    def test_test_shortcut_routes_to_tester(self):
+        self.w.show_test()
+        self.assertEqual(self.w.stack.currentIndex(),5)
+        self.assertEqual(self.w.service.currentIndex(),2)

@@ -2,8 +2,8 @@
 import json, os, struct, sys
 from pathlib import Path
 from PySide6.QtCore import Qt, QThread, Signal, QTimer, QRectF
-from PySide6.QtGui import QColor, QPainter, QPen, QPainterPath
-from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QListWidget,QStackedWidget,QComboBox,QSpinBox,QLineEdit,QFormLayout,QGroupBox,QScrollArea,QTableWidget,QTableWidgetItem,QHeaderView,QMessageBox,QFileDialog,QPlainTextEdit,QCheckBox,QTabWidget)
+from PySide6.QtGui import QColor, QPainter, QPen, QPainterPath, QLinearGradient, QRadialGradient
+from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QPushButton,QListWidget,QStackedWidget,QComboBox,QSpinBox,QLineEdit,QFormLayout,QGroupBox,QScrollArea,QTableWidget,QTableWidgetItem,QHeaderView,QMessageBox,QFileDialog,QPlainTextEdit,QCheckBox,QTabWidget,QTabBar,QFrame,QSizePolicy,QSlider)
 from . import controller as C
 from .settings import BUTTONS,TARGETS,patch,diff
 
@@ -40,17 +40,34 @@ class Job(QThread):
         except Exception as e: self.failed.emit(str(e))
 
 class Pad(QWidget):
-    def __init__(self): super().__init__(); self.setMinimumSize(420,265)
+    """Original controller illustration, scaled as one unit; no proprietary assets."""
+    def __init__(self):super().__init__();self.setMinimumSize(420,240)
     def paintEvent(self,e):
-        p=QPainter(self); p.setRenderHint(QPainter.Antialiasing); scale=min(self.width()/500,self.height()/290); p.translate((self.width()-500*scale)/2,(self.height()-290*scale)/2); p.scale(scale,scale)
-        body=QPainterPath(); body.moveTo(115,50); body.cubicTo(160,20,340,20,385,50); body.cubicTo(420,80,480,250,425,260); body.cubicTo(390,267,345,195,330,190); body.lineTo(170,190); body.cubicTo(155,195,110,267,75,260); body.cubicTo(20,250,80,80,115,50)
-        p.setPen(QPen(QColor('#465874'),2)); p.setBrush(QColor('#242f42')); p.drawPath(body)
-        for x,y,r,label,color in [(145,100,32,'L3','#86dbe5'),(310,175,32,'R3','#86dbe5'),(363,125,14,'A','#80d7aa'),(391,97,14,'B','#ed929b'),(335,97,14,'X','#8fb5ff'),(363,69,14,'Y','#e4d28e'),(205,174,27,'✚','#d2dded')]:
-            p.setBrush(QColor('#111925')); p.setPen(QPen(QColor(color),2)); p.drawEllipse(QRectF(x-r,y-r,2*r,2*r)); p.drawText(QRectF(x-r,y-r,2*r,2*r),Qt.AlignCenter,label)
-        for x,label in [(123,'M1'),(345,'M2')]:
-            p.setPen(QColor('#74dce7')); p.drawText(QRectF(x-25,225,50,25),Qt.AlignCenter,label)
-        p.setPen(QColor('#9aabc1')); p.drawText(QRectF(180,88,120,25),Qt.AlignCenter,'−     ◇     +')
-        p.drawText(QRectF(85,10,110,20),Qt.AlignCenter,'LT / LB'); p.drawText(QRectF(305,10,110,20),Qt.AlignCenter,'RT / RB')
+        import math
+        p=QPainter(self);p.setRenderHint(QPainter.Antialiasing)
+        scale=min(self.width()/600,self.height()/390);p.translate((self.width()-600*scale)/2,(self.height()-390*scale)/2);p.scale(scale,scale)
+        glow=QRadialGradient(300,330,290);glow.setColorAt(0,QColor('#252e53'));glow.setColorAt(1,QColor(25,26,27,0));p.setPen(Qt.NoPen);p.setBrush(glow);p.drawEllipse(QRectF(0,120,600,290))
+        p.setPen(QPen(QColor('#777b83'),1.2));p.setBrush(QColor('#232527'))
+        for x,t in [(128,'LT'),(426,'RT')]:
+            p.drawRoundedRect(QRectF(x,8,46,48),16,16);p.drawText(QRectF(x,8,46,48),Qt.AlignCenter,t)
+        for x,t in [(130,'LB'),(388,'RB')]:
+            p.drawRoundedRect(QRectF(x,62,82,24),6,6);p.drawText(QRectF(x,62,82,24),Qt.AlignCenter,t)
+        body=QPainterPath();body.moveTo(160,94);body.cubicTo(195,69,405,69,440,94);body.cubicTo(475,122,512,310,480,338);body.cubicTo(445,367,410,304,393,287);body.cubicTo(369,268,231,268,207,287);body.cubicTo(190,304,155,367,120,338);body.cubicTo(88,310,125,122,160,94)
+        grad=QLinearGradient(0,90,0,350);grad.setColorAt(0,QColor('#101112'));grad.setColorAt(.55,QColor('#1b1d24'));grad.setColorAt(1,QColor('#11141d'));p.setBrush(grad);p.setPen(QPen(QColor('#72757b'),1.5));p.drawPath(body)
+        p.setPen(QPen(QColor('#30333b'),5));p.drawLine(199,99,300,163);p.drawLine(300,163,401,99)
+        p.setPen(QColor('#858993'));p.drawText(QRectF(260,105,80,30),Qt.AlignCenter,'DIREWOLF')
+        for x,y,name in [(186,170,'L3'),(365,238,'R3')]:
+            p.setBrush(QColor('#17191c'));p.setPen(QPen(QColor('#525963'),2));p.drawEllipse(QRectF(x-31,y-31,62,62))
+            for i in range(48):
+                angle=i*math.pi/24;p.drawLine(int(x+25*math.cos(angle)),int(y+25*math.sin(angle)),int(x+29*math.cos(angle)),int(y+29*math.sin(angle)))
+            p.setPen(QColor('#969ba4'));p.drawEllipse(QRectF(x-20,y-20,40,40));p.drawText(QRectF(x-20,y-20,40,40),Qt.AlignCenter,name)
+        p.setPen(QPen(QColor('#4668ee'),2));p.setBrush(Qt.NoBrush);p.drawEllipse(QRectF(152,136,68,68))
+        for x,y,t in [(420,146,'Y'),(393,174,'X'),(447,174,'B'),(420,202,'A'),(250,214,'↑'),(223,241,'←'),(277,241,'→'),(250,268,'↓')]:
+            p.setPen(QPen(QColor('#858993'),1.4));p.setBrush(QColor('#26282b'));p.drawEllipse(QRectF(x-13,y-13,26,26));p.drawText(QRectF(x-13,y-13,26,26),Qt.AlignCenter,t)
+        for x,t in [(238,'−'),(346,'+')]:
+            p.setPen(QColor('#737982'));p.setBrush(QColor('#202225'));p.drawRoundedRect(QRectF(x-16,124,32,19),8,8);p.drawText(QRectF(x-16,124,32,19),Qt.AlignCenter,t)
+        for x,t in [(224,'M1'),(338,'M2')]:
+            p.setPen(QPen(QColor('#737982'),1.4));p.setBrush(QColor('#1b1e23'));p.drawRoundedRect(QRectF(x,321,42,30),8,8);p.setPen(QColor('#6f8aff'));p.drawText(QRectF(x,321,42,30),Qt.AlignCenter,t)
 
 class Curve(QWidget):
     def __init__(self,controls,scale): super().__init__(); self.controls=controls; self.scale=scale; self.setMinimumHeight(155)
@@ -67,7 +84,7 @@ class Curve(QWidget):
             px=r.left()+x/self.scale*r.width(); py=r.bottom()-y/self.scale*r.height()
             if i==0:path.moveTo(px,py)
             else:path.lineTo(px,py)
-        p.setPen(QPen(QColor('#76dce7'),3)); p.drawPath(path)
+        p.setPen(QPen(QColor('#a9b5d7'),2)); p.drawPath(path)
 
 def combo(items):
     w=QComboBox()
@@ -84,32 +101,43 @@ def label(text,muted=False):
 
 class Window(QMainWindow):
     def __init__(self):
-        super().__init__(); self.setWindowTitle('Direwolf Station');self.resize(1200,820);self.setMinimumSize(960,720)
+        super().__init__();self.setWindowTitle('Direwolf Station');self.resize(1440,940);self.setMinimumSize(1000,760)
         self.cfg=None;self.info=None;self.loaded_slot=None;self.job=None;self.fields={};self.initial={};self.jsfd=None
-        root=QWidget();self.setCentralWidget(root);outer=QHBoxLayout(root);outer.setContentsMargins(20,20,20,20);outer.setSpacing(22)
-        side=QVBoxLayout(); brand=label('Direwolf\nStation');brand.setObjectName('brand');side.addWidget(brand)
-        self.nav=QListWidget();self.nav.setFixedWidth(176)
-        self.nav.addItems(['Обзор','Кнопки и Turbo','Стики','Триггеры','Гироскоп','Вибрация','Макросы','Тест геймпада','Копии и сведения']);side.addWidget(self.nav)
-        side.addWidget(label('Direwolf 3 · USB\nDInput / XInput\nБез обновления прошивки',True));outer.addLayout(side)
-        main=QVBoxLayout();outer.addLayout(main,1)
-        head=QHBoxLayout();self.heading=label('Direwolf 3');self.heading.setObjectName('title');head.addWidget(self.heading);head.addStretch()
-        self.slot=combo({i:f'Профиль {i+1}' for i in range(4)});head.addWidget(self.slot)
-        self.read_button=QPushButton('Прочитать геймпад');self.read_button.clicked.connect(self.reload);head.addWidget(self.read_button);main.addLayout(head)
-        self.status=label('Подключи геймпад по USB. Поддерживаются DInput и XInput.',True);main.addWidget(self.status)
-        self.stack=QStackedWidget();main.addWidget(self.stack,1);self.nav.currentRowChanged.connect(self.navigate)
+        root=QWidget();self.setCentralWidget(root);outer=QHBoxLayout(root);outer.setContentsMargins(0,0,0,0);outer.setSpacing(0)
+        sidebar=QFrame();sidebar.setObjectName('sidebar');sidebar.setFixedWidth(240);side=QVBoxLayout(sidebar);side.setContentsMargins(20,24,20,20);side.setSpacing(24)
+        brand=label('Direwolf Station');brand.setObjectName('brand');side.addWidget(brand)
+        side.addWidget(label('Моё устройство',True));device=label('Direwolf 3');device.setObjectName('device');side.addWidget(device)
+        side.addWidget(label('Встроенные конфигурации',True));self.profiles=QListWidget();self.profiles.setObjectName('profiles')
+        self.profiles.addItems([f'{i+1}    Профиль {i+1}' for i in range(4)]);self.profiles.setCurrentRow(0);side.addWidget(self.profiles,1)
+        self.slot=combo({i:f'Профиль {i+1}' for i in range(4)});self.slot.hide()
+        self.profiles.currentRowChanged.connect(self.slot.setCurrentIndex);self.slot.currentIndexChanged.connect(self.profiles.setCurrentRow)
+        self.read_button=QPushButton('Прочитать геймпад');self.read_button.clicked.connect(self.reload);side.addWidget(self.read_button)
+        side.addWidget(label('USB · DInput / XInput',True));outer.addWidget(sidebar)
+        main=QVBoxLayout();main.setContentsMargins(0,0,0,0);main.setSpacing(0);outer.addLayout(main,1)
+        hero=QWidget();hero.setObjectName('hero');hero.setMinimumHeight(260);hero.setMaximumHeight(410);hv=QHBoxLayout(hero);hv.setContentsMargins(24,8,24,8)
+        hv.addStretch(1);self.pad=Pad();self.pad.setMinimumWidth(420);hv.addWidget(self.pad,4);hv.addStretch(1)
+        test=QPushButton('Тест');test.clicked.connect(self.show_test);hv.addWidget(test,0,Qt.AlignTop);main.addWidget(hero,4)
+        self.nav=QListWidget();self.nav.hide();self.nav.currentRowChanged.connect(self.navigate)
+        self.heading=label('');self.heading.hide();self.tabs=QTabBar();self.tabs.setExpanding(True);self.tabs.setDrawBase(False);main.addWidget(self.tabs)
+        self.stack=QStackedWidget();main.addWidget(self.stack,5)
         self.overview();self.buttons_page();self.curve_page(True);self.curve_page(False);self.motion_page();self.vibration_page();self.macros_page();self.tester_page();self.backups_page();self.organize_pages();self.bind_quick()
-        footer=QHBoxLayout();self.changes=label('Сначала прочитай геймпад.',True);footer.addWidget(self.changes,1)
+        self.tabs.currentChanged.connect(self.nav.setCurrentRow);self.nav.currentRowChanged.connect(self.tabs.setCurrentIndex)
+        bottom=QWidget();footer=QHBoxLayout(bottom);footer.setContentsMargins(24,12,24,12);footer.setSpacing(12)
+        self.status=label('Подключи геймпад и прочитай профиль.',True);self.changes=label('',True);text=QVBoxLayout();text.addWidget(self.status);text.addWidget(self.changes);footer.addLayout(text,1)
         self.ram=QCheckBox('Временно');self.ram.setToolTip('Не сохранять после отключения питания');footer.addWidget(self.ram)
-        self.discard_button=QPushButton('Отменить изменения');self.discard_button.clicked.connect(self.discard);footer.addWidget(self.discard_button)
-        self.apply_button=QPushButton('Сохранить');self.apply_button.setObjectName('primary');self.apply_button.clicked.connect(self.apply_changes);footer.addWidget(self.apply_button);main.addLayout(footer)
+        self.discard_button=QPushButton('Отменить');self.discard_button.clicked.connect(self.discard);footer.addWidget(self.discard_button)
+        self.apply_button=QPushButton('Сохранить');self.apply_button.setObjectName('primary');self.apply_button.clicked.connect(self.apply_changes);footer.addWidget(self.apply_button);main.addWidget(bottom)
         self.slot.currentIndexChanged.connect(self.slot_changed);self.nav.setCurrentRow(0);self.set_busy(False)
         self.timer=QTimer(self);self.timer.timeout.connect(self.poll_js);self.timer.start(30)
         self.edit_timer=QTimer(self);self.edit_timer.timeout.connect(self.update_pending);self.edit_timer.start(250)
         from PySide6.QtGui import QShortcut,QKeySequence
-        QShortcut(QKeySequence("Ctrl+S"),self,activated=lambda:self.apply_changes() if self.apply_button.isEnabled() else None)
+        QShortcut(QKeySequence('Ctrl+S'),self,activated=lambda:self.apply_changes() if self.apply_button.isEnabled() else None)
         QTimer.singleShot(100,self.auto_connect)
+    def show_test(self):
+        self.nav.setCurrentRow(5);self.service.setCurrentIndex(2)
     def page(self,description):
-        content=QWidget();layout=QVBoxLayout(content);layout.setSpacing(15);layout.addWidget(label(description,True))
+        content=QWidget();layout=QVBoxLayout(content);layout.setSpacing(15);
+        if description:layout.addWidget(label(description,True))
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(content);self.stack.addWidget(scroll);return layout
     def group(self,layout,title):
         box=QGroupBox(title);form=QFormLayout(box);form.setSpacing(12);layout.addWidget(box);return form
@@ -123,17 +151,18 @@ class Window(QMainWindow):
         for title,mode in [('Выключить','off'),('Шутер','fps'),('Гонки','racing')]:
             b=QPushButton(title);b.clicked.connect(lambda checked=False,mode=mode:self.gyro_preset(mode));row.addWidget(b)
         f.addRow(row);self.gyro_summary=label('');f.addRow(self.gyro_summary)
-        details=QPushButton('Настроить чувствительность и кнопку');details.clicked.connect(lambda:self.nav.setCurrentRow(2));f.addRow(details)
+        details=QPushButton('Настроить чувствительность и кнопку');details.clicked.connect(lambda:self.nav.setCurrentRow(3));f.addRow(details)
         f=self.group(l,'Профиль');self.title_edit=QLineEdit();self.title_edit.setMaxLength(10);f.addRow('Название',self.title_edit)
         l.addStretch()
     def organize_pages(self):
         pages=[self.stack.widget(i) for i in range(9)]
         for page in pages:self.stack.removeWidget(page)
-        tuning=QTabWidget()
-        for i,name in [(2,'Стики'),(3,'Триггеры'),(5,'Вибрация')]:tuning.addTab(pages[i],name)
-        service=QTabWidget();service.addTab(pages[7],'Тест геймпада');service.addTab(pages[8],'Резервные копии')
-        for page in (pages[0],pages[1],pages[4],tuning,pages[6],service):self.stack.addWidget(page)
-        self.nav.clear();self.nav.addItems(['Быстрая настройка','Кнопки','Гироскоп','Точная настройка','Макросы','Сервис'])
+        self.service=QTabWidget()
+        for i,name in [(6,'Макросы'),(5,'Вибрация'),(7,'Тест'),(8,'Копии')]:self.service.addTab(pages[i],name)
+        for page in (pages[0],pages[1],pages[2],pages[4],pages[3],self.service):self.stack.addWidget(page)
+        names=['Общие','Кнопки','Джойстик','Гироскоп','Триггер','Ещё']
+        self.nav.addItems(names)
+        for name in names:self.tabs.addTab(name)
     def bind_quick(self):
         for k,quick in self.quick.items():
             source=self.key_widgets[k][0]
@@ -160,25 +189,30 @@ class Window(QMainWindow):
             self.keys.setRowHeight(row,40);self.key_widgets[k]=widgets
         l.addWidget(self.keys)
     def curve_page(self,stick):
-        l=self.page(('Стики: шкала 0…127. ' if stick else 'Триггеры: шкала 0…255. ')+'График показывает опорные точки, а не измеренный отклик. Неизменённые параметры сохраняются точно.')
-        row=QHBoxLayout();l.addLayout(row)
+        l=self.page('')
+        sides=QTabWidget();l.addWidget(sides)
         for side,caption in [('left','Левый'),('right','Правый')]:
-            key=side+('_stick' if stick else '_trigger');box=QGroupBox(caption);v=QVBoxLayout(box);f=QFormLayout();controls=[]
-            if stick:c=combo({0:'Стандартная',1:'Быстрая',2:'Медленная',3:'Своя'})
-            else:c=combo({0:'Обычный триггер'})
-            controls.append(c);f.addRow('Режим',c)
-            for name in ['Мёртвая зона','Точка 1 · X','Точка 1 · Y','Точка 2 · X','Точка 2 · Y','Конец диапазона']:
-                w=number(0,127 if stick else 255);controls.append(w);f.addRow(name,w)
+            key=side+('_stick' if stick else '_trigger');box=QWidget();v=QHBoxLayout(box);v.setContentsMargins(24,16,24,16);v.setSpacing(24)
+            controls=[combo({0:'По умолчанию',1:'Мгновенно',2:'Задержка',3:'Пользовательская'}) if stick else combo({0:'Обычный'})]+[number(0,127 if stick else 255) for _ in range(6)]
+            left=QVBoxLayout();left.setSpacing(16);left.addWidget(label('Кривая чувствительности',True));left.addWidget(controls[0])
+            advanced=QGroupBox('Опорные точки');advanced.setCheckable(True);advanced.setChecked(False);form=QFormLayout(advanced)
+            for i,name in zip(range(2,6),['Точка 1 · X','Точка 1 · Y','Точка 2 · X','Точка 2 · Y']):form.addRow(name,controls[i]);form.setRowVisible(controls[i],False)
+            advanced.toggled.connect(lambda visible,f=form,cs=controls:[f.setRowVisible(cs[i],visible) for i in range(2,6)])
+            left.addWidget(advanced);left.addStretch();v.addLayout(left,1)
+            curve=Curve(controls,127 if stick else 255);curve.setMinimumWidth(180);curve.setMinimumHeight(240);curve.setMaximumHeight(360);v.addWidget(curve,1,Qt.AlignTop)
+            right=QVBoxLayout();right.setSpacing(16);right.addWidget(label('Активная зона '+('стика' if stick else 'триггера')))
+            for i,name in [(1,'Центр · мёртвая зона'),(6,'Край · конец диапазона')]:
+                right.addWidget(label(name,True));right.addWidget(controls[i]);slider=QSlider(Qt.Horizontal);slider.setRange(0,127 if stick else 255);slider.valueChanged.connect(controls[i].setValue);controls[i].valueChanged.connect(slider.setValue);right.addWidget(slider)
+            right.addWidget(label('Шкала: 0…'+('127' if stick else '255'),True));right.addStretch();v.addLayout(right,1)
             if stick:
                 def preset(index,widgets=controls):
                     mode=widgets[0].currentData()
                     if mode==3:return
                     x,y={0:(63,63),1:(64,96),2:(64,32)}[mode]
                     for widget,value in zip(widgets[2:6],(x,y,127,127)):widget.setValue(value)
-                c.activated.connect(preset)
-            self.fields[key]=controls;curve=Curve(controls,127 if stick else 255);v.addWidget(curve);v.addLayout(f);row.addWidget(box)
-            for w in controls:
-                (w.currentIndexChanged if isinstance(w,QComboBox) else w.valueChanged).connect(curve.update)
+                controls[0].activated.connect(preset)
+            self.fields[key]=controls;sides.addTab(box,caption+(' стик' if stick else ' триггер'))
+            for w in controls:(w.currentIndexChanged if isinstance(w,QComboBox) else w.valueChanged).connect(curve.update)
         l.addStretch()
     def motion_page(self):
         l=self.page('Гироскоп обрабатывает сам геймпад: поворот → правый стик для прицеливания, наклон → левый стик для руля. Кнопка активации работает на геймпаде; приложение можно закрыть после сохранения.')
@@ -230,7 +264,7 @@ class Window(QMainWindow):
     def slot_changed(self):
         self.apply_button.setEnabled(False);self.status.setText('Выбран другой слот. Нажми «Подключить / перечитать». Чтение слота может менять текущий профиль устройства.')
     def set_busy(self,busy):
-        self.read_button.setText('Чтение…' if busy else 'Прочитать геймпад');self.apply_button.setText('Подожди…' if busy else 'Сохранить');self.discard_button.setEnabled(not busy and self.cfg is not None);self.read_button.setEnabled(not busy);self.slot.setEnabled(not busy);self.stack.setEnabled(not busy and self.cfg is not None)
+        self.read_button.setText('Чтение…' if busy else 'Прочитать геймпад');self.apply_button.setText('Подожди…' if busy else 'Сохранить');self.discard_button.setEnabled(not busy and self.cfg is not None);self.read_button.setEnabled(not busy);self.slot.setEnabled(not busy);self.profiles.setEnabled(not busy);self.stack.setEnabled(not busy and self.cfg is not None)
         self.apply_button.setEnabled(not busy and self.cfg is not None and self.loaded_slot==self.slot.currentData())
     def run_job(self,fn,callback):
         if self.job and self.job.isRunning():return
@@ -257,7 +291,7 @@ class Window(QMainWindow):
         self.device_text.setText(f'{self.info.model_name} · USB {self.info.mode} · прошивка {self.info.firmware}\nПрофиль {slot+1} · настройки загружены')
         self.status.setText(f'Профиль прочитан через {self.info.mode}. '+('xpad возвращён, геймпад доступен играм.' if self.info.mode=='XInput' else 'Можно редактировать настройки.'));self.changes.setText('На геймпад ничего не записано.');self.update_pending()
     def populate(self,cfg):
-        self.title_edit.setText(cfg.title);self.initial={'title':cfg.title,'keys':{}}
+        self.title_edit.setText(cfg.title);self.profiles.item(self.loaded_slot).setText(f'{self.loaded_slot+1}    {cfg.title or "Профиль"}');self.initial={'title':cfg.title,'keys':{}}
         for k,widgets in self.key_widgets.items():
             entry=list(cfg.entry(k));self.initial['keys'][str(k)]=entry
             for w,v in zip(widgets,entry):self.set_value(w,v)
@@ -348,4 +382,25 @@ class Window(QMainWindow):
 
 def main():
     app=QApplication(sys.argv);app.setStyle('Fusion');app.setStyleSheet(STYLE);window=Window();window.show();return app.exec()
+
+
+# Reference-led desktop shell: flat surfaces, blue underline, profile rail.
+STYLE += '''
+QWidget { background:#191a1b; }
+QFrame#sidebar { background:#202223; }
+QFrame#sidebar QLabel { background:transparent; }
+QWidget#hero { background:#191a1b; }
+QLabel#device { font-size:18px; }
+QGroupBox { background:#1c1e1f; border:0; border-radius:4px; }
+QListWidget#profiles { background:#202223; }
+QListWidget#profiles::item { padding:16px 8px; margin:4px 0; border:1px solid transparent; border-radius:6px; }
+QListWidget#profiles::item:selected { background:#242938; border:1px solid #4668ee; }
+QTabBar::tab { background:#1c1e1f; color:#b0b8c2; border-bottom:2px solid transparent; }
+QTabBar::tab:selected { color:#f1f3f5; border-bottom:2px solid #4668ee; }
+QPushButton { background:#232526; border:1px solid #454c55; border-radius:6px; }
+QPushButton#primary { background:#4668ee; color:#ffffff; }
+QPushButton:hover { border-color:#6f8aff; }
+QLineEdit,QComboBox,QSpinBox,QPlainTextEdit { background:#202223; border-radius:4px; }
+'''
+
 if __name__=='__main__':raise SystemExit(main())

@@ -27,3 +27,19 @@ footer stays visible. Keyboard traversal and Ctrl+S supported. Native focus and
 pressed feedback; no idle animation or spatial transitions (reduced-motion safe).
 Validation: fixture-only GUI interactions; empty edits, synchronized M1/M2,
 presets, discard, busy and tab routing; render all matrix sizes. No USB writes.
+
+## Reference-led shell 0.4.0
+
+User's Space Station screenshot supersedes the quick-settings shell direction.
+Preserve its composition: 240px graphite profile rail (#202223), upper controller
+stage (#191a1b), horizontal tabs (#1c1e1f), blue underline/accent #4668ee
+(focus/hover #6f8aff), lower parameter workspace. Controls remain at least 36px;
+left/right stick and trigger selectors use tabs. Three equal columns contain
+curve selection, plot and active zones. Numbers/sliders share the same values.
+The original QPainter controller artwork uses its own neutral shading and a
+subdued blue grounding glow (#252e53); no vendor imagery/logo is distributed.
+Direwolf M1/M2 replaces the reference's four rear buttons. Unsupported circularity
+and other Vader features are omitted rather than represented as fake controls.
+Viewport matrix now 1000×760, 1440×940, 1900×1000; scroll lower content and keep
+footer visible. Profile clicks select the slot but do not trigger USB exchange.
+The explicit Read action and existing hardware safety rules remain authoritative.
