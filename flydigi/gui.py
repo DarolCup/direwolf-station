@@ -394,4 +394,3 @@ QSlider::handle:horizontal { width:12px; margin:-6px 0; background:#6f8aff; bord
 '''
 
 if __name__=='__main__':raise SystemExit(main())
-
