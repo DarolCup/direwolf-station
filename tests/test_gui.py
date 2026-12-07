@@ -26,7 +26,7 @@ class GuiTests(unittest.TestCase):
         self.w.key_widgets[18][0].setCurrentIndex(self.w.key_widgets[18][0].findData(4))
         self.assertEqual(self.w.collect(),{'keys':{'18':[4,0,0]}})
     def test_all_pages_render(self):
-        for i in range(9):self.w.nav.setCurrentRow(i);self.app.processEvents();self.assertFalse(self.w.grab().isNull())
+        for i in range(self.w.nav.count()):self.w.nav.setCurrentRow(i);self.app.processEvents();self.assertFalse(self.w.grab().isNull())
     def test_slot_change_blocks_apply(self):
         self.w.set_busy(False);self.assertTrue(self.w.apply_button.isEnabled());self.w.slot.setCurrentIndex(1);self.assertFalse(self.w.apply_button.isEnabled())
     def test_busy_blocks_edits_and_close(self):
@@ -43,3 +43,15 @@ class GuiTests(unittest.TestCase):
         self.assertEqual(self.w.collect()['motion'],[1,8,0,8,25,20,1,0])
         self.w.gyro_preset('off')
         self.assertEqual(self.w.collect()['motion'][0],0)
+
+    def test_quick_mapping_sync_and_discard(self):
+        quick=self.w.quick[18];quick.setCurrentIndex(quick.findData(4))
+        self.assertEqual(self.w.collect(),{'keys':{'18':[4,0,0]}})
+        source=self.w.key_widgets[18][0];source.setCurrentIndex(source.findData(5))
+        self.assertEqual(quick.currentData(),5)
+        self.w.discard();self.assertEqual(self.w.collect(),{})
+        self.assertEqual(quick.currentData(),255)
+    def test_grouped_navigation(self):
+        self.assertEqual(self.w.nav.count(),6)
+        self.assertEqual(self.w.stack.count(),6)
+        self.assertEqual(self.w.stack.widget(3).count(),3)

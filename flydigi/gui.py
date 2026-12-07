@@ -8,22 +8,28 @@ from . import controller as C
 from .settings import BUTTONS,TARGETS,patch,diff
 
 STYLE='''
-QWidget { background:#10141d; color:#e4e9f2; font-family:"Noto Sans"; font-size:13px; }
-QMainWindow { background:#10141d; } QLabel { background:transparent; } QLabel#title { font-size:29px; font-weight:700; }
-QLabel#muted { color:#91a0b7; } QLabel#brand { color:#77dce8; font-size:19px; font-weight:800; }
-QListWidget { background:#151c28; border:0; border-radius:12px; padding:8px; }
-QListWidget::item { padding:17px 12px; border-radius:8px; margin:3px; }
-QListWidget::item:selected { background:#254450; color:#89eef3; }
-QGroupBox { background:#171e2b; border:1px solid #293447; border-radius:12px; margin-top:16px; padding:18px; }
-QGroupBox::title { subcontrol-origin:margin; left:18px; color:#9cacc5; }
-QPushButton { background:#273247; border:1px solid #3b4b64; border-radius:7px; padding:10px 16px; }
-QPushButton:hover { background:#354760; } QPushButton:disabled { color:#627087; background:#1b2230; }
-QPushButton#primary { background:#76dce7; color:#0d2229; border:0; font-weight:bold; }
-QLineEdit,QSpinBox,QComboBox,QPlainTextEdit { background:#0f1520; border:1px solid #364359; border-radius:5px; padding:7px; }
-QComboBox QAbstractItemView { background:#1c2635; selection-background-color:#34546a; }
-QTableWidget { background:#161e2b; alternate-background-color:#1b2534; border:1px solid #2c394e; gridline-color:#2b384b; }
-QHeaderView::section { background:#232f41; padding:9px; border:0; color:#aab8cf; }
-QScrollArea { border:0; } QCheckBox { spacing:10px; }
+QWidget { background:#111315; color:#f1f3f5; font-family:"Noto Sans"; font-size:14px; }
+QLabel { background:transparent; } QLabel#title { font-size:26px; font-weight:700; }
+QLabel#muted { color:#b0b8c2; } QLabel#brand { font-size:16px; font-weight:700; }
+QListWidget { border:0; background:#111315; padding:0; outline:0; }
+QListWidget::item { padding:16px 12px; margin:4px 0; border-radius:8px; }
+QListWidget::item:selected { background:#283b56; color:#f1f3f5; }
+QGroupBox { background:#1b1e22; border:1px solid #454c55; border-radius:12px; margin-top:16px; padding:16px; }
+QGroupBox::title { subcontrol-origin:margin; left:16px; color:#b0b8c2; }
+QPushButton { background:#24282d; border:1px solid #454c55; border-radius:8px; padding:8px 16px; min-height:20px; }
+QPushButton:hover { border-color:#8dbaff; } QPushButton:pressed { background:#283b56; }
+QPushButton:focus,QComboBox:focus,QSpinBox:focus,QLineEdit:focus { border:2px solid #8dbaff; }
+QPushButton:disabled { color:#b0b8c2; background:#1b1e22; }
+QPushButton#primary { background:#8dbaff; color:#111315; font-weight:700; }
+QPushButton#primary:pressed { background:#b0b8c2; }
+QLineEdit,QSpinBox,QComboBox,QPlainTextEdit { background:#24282d; border:1px solid #454c55; border-radius:8px; padding:8px; }
+QComboBox QAbstractItemView { background:#24282d; selection-background-color:#283b56; }
+QTableWidget { background:#1b1e22; border:0; gridline-color:#454c55; }
+QHeaderView::section { background:#1b1e22; color:#b0b8c2; padding:12px; border:0; }
+QScrollArea { border:0; } QCheckBox { spacing:8px; }
+QTabWidget::pane { border:0; padding-top:8px; }
+QTabBar::tab { background:#1b1e22; padding:12px 16px; border-bottom:2px solid #454c55; }
+QTabBar::tab:selected { border-bottom-color:#8dbaff; }
 '''
 
 class Job(QThread):
@@ -78,25 +84,29 @@ def label(text,muted=False):
 
 class Window(QMainWindow):
     def __init__(self):
-        super().__init__(); self.setWindowTitle('Direwolf Station');self.resize(1200,820)
+        super().__init__(); self.setWindowTitle('Direwolf Station');self.resize(1200,820);self.setMinimumSize(960,720)
         self.cfg=None;self.info=None;self.loaded_slot=None;self.job=None;self.fields={};self.initial={};self.jsfd=None
         root=QWidget();self.setCentralWidget(root);outer=QHBoxLayout(root);outer.setContentsMargins(20,20,20,20);outer.setSpacing(22)
-        side=QVBoxLayout(); brand=label('◈  DIREWOLF\n     STATION');brand.setObjectName('brand');side.addWidget(brand)
-        side.addWidget(label('LINUX · NATIVE HID',True));self.nav=QListWidget();self.nav.setFixedWidth(210)
+        side=QVBoxLayout(); brand=label('Direwolf\nStation');brand.setObjectName('brand');side.addWidget(brand)
+        self.nav=QListWidget();self.nav.setFixedWidth(176)
         self.nav.addItems(['Обзор','Кнопки и Turbo','Стики','Триггеры','Гироскоп','Вибрация','Макросы','Тест геймпада','Копии и сведения']);side.addWidget(self.nav)
         side.addWidget(label('Direwolf 3 · USB\nDInput / XInput\nБез обновления прошивки',True));outer.addLayout(side)
         main=QVBoxLayout();outer.addLayout(main,1)
         head=QHBoxLayout();self.heading=label('Direwolf 3');self.heading.setObjectName('title');head.addWidget(self.heading);head.addStretch()
         self.slot=combo({i:f'Профиль {i+1}' for i in range(4)});head.addWidget(self.slot)
-        self.read_button=QPushButton('Подключить / перечитать');self.read_button.clicked.connect(self.reload);head.addWidget(self.read_button);main.addLayout(head)
+        self.read_button=QPushButton('Прочитать геймпад');self.read_button.clicked.connect(self.reload);head.addWidget(self.read_button);main.addLayout(head)
         self.status=label('Подключи геймпад по USB. Поддерживаются DInput и XInput.',True);main.addWidget(self.status)
         self.stack=QStackedWidget();main.addWidget(self.stack,1);self.nav.currentRowChanged.connect(self.navigate)
-        self.overview();self.buttons_page();self.curve_page(True);self.curve_page(False);self.motion_page();self.vibration_page();self.macros_page();self.tester_page();self.backups_page()
-        footer=QHBoxLayout();self.changes=label('Изменения применяются только кнопкой справа.',True);footer.addWidget(self.changes,1)
-        self.ram=QCheckBox('Только RAM');self.ram.setToolTip('Не сохранять после отключения питания');footer.addWidget(self.ram)
-        self.apply_button=QPushButton('Применить к геймпаду');self.apply_button.setObjectName('primary');self.apply_button.clicked.connect(self.apply_changes);footer.addWidget(self.apply_button);main.addLayout(footer)
+        self.overview();self.buttons_page();self.curve_page(True);self.curve_page(False);self.motion_page();self.vibration_page();self.macros_page();self.tester_page();self.backups_page();self.organize_pages();self.bind_quick()
+        footer=QHBoxLayout();self.changes=label('Сначала прочитай геймпад.',True);footer.addWidget(self.changes,1)
+        self.ram=QCheckBox('Временно');self.ram.setToolTip('Не сохранять после отключения питания');footer.addWidget(self.ram)
+        self.discard_button=QPushButton('Отменить изменения');self.discard_button.clicked.connect(self.discard);footer.addWidget(self.discard_button)
+        self.apply_button=QPushButton('Сохранить');self.apply_button.setObjectName('primary');self.apply_button.clicked.connect(self.apply_changes);footer.addWidget(self.apply_button);main.addLayout(footer)
         self.slot.currentIndexChanged.connect(self.slot_changed);self.nav.setCurrentRow(0);self.set_busy(False)
         self.timer=QTimer(self);self.timer.timeout.connect(self.poll_js);self.timer.start(30)
+        self.edit_timer=QTimer(self);self.edit_timer.timeout.connect(self.update_pending);self.edit_timer.start(250)
+        from PySide6.QtGui import QShortcut,QKeySequence
+        QShortcut(QKeySequence("Ctrl+S"),self,activated=lambda:self.apply_changes() if self.apply_button.isEnabled() else None)
         QTimer.singleShot(100,self.auto_connect)
     def page(self,description):
         content=QWidget();layout=QVBoxLayout(content);layout.setSpacing(15);layout.addWidget(label(description,True))
@@ -104,14 +114,45 @@ class Window(QMainWindow):
     def group(self,layout,title):
         box=QGroupBox(title);form=QFormLayout(box);form.setSpacing(12);layout.addWidget(box);return form
     def overview(self):
-        l=self.page('Настройка профиля в DInput или XInput. В XInput геймпад временно отключается от игры на время чтения/записи; после операции xpad возвращается автоматически.')
-        l.addWidget(Pad());self.device_text=label('Устройство ещё не прочитано.');l.addWidget(self.device_text)
+        l=self.page('В XInput чтение и сохранение временно отключают геймпад от игры.')
+        self.device_text=label('Подключи Direwolf 3 по USB и нажми «Прочитать геймпад».');l.addWidget(self.device_text)
+        f=self.group(l,'Задние кнопки');self.quick={}
+        for k in (18,19):
+            w=combo(TARGETS);self.quick[k]=w;f.addRow(BUTTONS[k],w)
+        f=self.group(l,'Гироскоп');row=QHBoxLayout()
+        for title,mode in [('Выключить','off'),('Шутер','fps'),('Гонки','racing')]:
+            b=QPushButton(title);b.clicked.connect(lambda checked=False,mode=mode:self.gyro_preset(mode));row.addWidget(b)
+        f.addRow(row);self.gyro_summary=label('');f.addRow(self.gyro_summary)
+        details=QPushButton('Настроить чувствительность и кнопку');details.clicked.connect(lambda:self.nav.setCurrentRow(2));f.addRow(details)
         f=self.group(l,'Профиль');self.title_edit=QLineEdit();self.title_edit.setMaxLength(10);f.addRow('Название',self.title_edit)
-        l.addWidget(label('Доступно: M1/M2, назначения и Turbo, кривые стиков и триггеров, гироскоп, вибрация и макросы. Для игры можно вернуться в XInput сочетанием O + X.'))
-        l.addWidget(label('В XInput редактируется только активный профиль. Не запускай обмен во время игры. Прошивка, облако и драйверная эмуляция клавиатуры/мыши не поддерживаются.',True));l.addStretch()
+        l.addStretch()
+    def organize_pages(self):
+        pages=[self.stack.widget(i) for i in range(9)]
+        for page in pages:self.stack.removeWidget(page)
+        tuning=QTabWidget()
+        for i,name in [(2,'Стики'),(3,'Триггеры'),(5,'Вибрация')]:tuning.addTab(pages[i],name)
+        service=QTabWidget();service.addTab(pages[7],'Тест геймпада');service.addTab(pages[8],'Резервные копии')
+        for page in (pages[0],pages[1],pages[4],tuning,pages[6],service):self.stack.addWidget(page)
+        self.nav.clear();self.nav.addItems(['Быстрая настройка','Кнопки','Гироскоп','Точная настройка','Макросы','Сервис'])
+    def bind_quick(self):
+        for k,quick in self.quick.items():
+            source=self.key_widgets[k][0]
+            quick.currentIndexChanged.connect(lambda index,k=k:self.sync_combo(self.quick[k],self.key_widgets[k][0]))
+            source.currentIndexChanged.connect(lambda index,k=k:self.sync_combo(self.key_widgets[k][0],self.quick[k]))
+    def sync_combo(self,source,target):
+        value=source.currentData()
+        if target.currentData()!=value:self.set_value(target,value)
+    def discard(self):
+        if self.cfg:self.populate(self.cfg);self.status.setText('Изменения отменены.');self.update_pending()
+    def update_pending(self):
+        if not self.cfg:return
+        try:sections=len(self.collect());text=f'Изменены разделы: {sections}' if sections else 'Нет несохранённых изменений'
+        except Exception:sections=1;text='Проверь формат макросов'
+        self.changes.setText(text);self.discard_button.setEnabled(bool(sections) and not (self.job and self.job.isRunning()))
+        motion=self.values(self.fields['motion']);self.gyro_summary.setText('Выключен' if motion[0]==0 else f'{"Шутер" if motion[6]==0 else "Гонки"} · {"правый" if motion[0]==2 else "левый"} стик · {BUTTONS.get(motion[1],str(motion[1]))} · {"удержание" if motion[2] else "переключение"}')
     def buttons_page(self):
         l=self.page('Кнопки Direwolf 3. Turbo: 1 — пока удерживаешь, 2 — переключатель. Частота — значение протокола, не измеренные Гц.')
-        self.keys=QTableWidget(len(BUTTONS),4);self.keys.setHorizontalHeaderLabels(['Кнопка','Назначение','Turbo','Частота']);self.keys.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch);self.keys.verticalHeader().hide();self.keys.setMinimumHeight(650);self.key_widgets={}
+        self.keys=QTableWidget(len(BUTTONS),4);self.keys.setHorizontalHeaderLabels(['Кнопка','Назначение','Turbo','Частота']);self.keys.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch);self.keys.verticalHeader().hide();self.keys.setMinimumHeight(420);self.key_widgets={}
         for row,(k,name) in enumerate(BUTTONS.items()):
             item=QTableWidgetItem(name);item.setFlags(Qt.ItemIsEnabled);self.keys.setItem(row,0,item)
             widgets=[combo(TARGETS),combo({0:'Выключен',1:'При удержании',2:'Переключатель'}),number()]
@@ -148,7 +189,11 @@ class Window(QMainWindow):
         l.addWidget(label('Быстрые настройки изменяют редактор. Для записи нажми «Применить». В режиме удержания движение действует, пока нажата выбранная кнопка; в режиме переключения повторное нажатие выключает гироскоп.',True))
         f=self.group(l,'Гироскоп');controls=[combo({0:'Выключен',1:'Левый стик',2:'Правый стик'}),combo({255:'Нет',**BUTTONS}),combo({0:'Переключение',1:'Удержание'}),number(),number(),number(),combo({0:'FPS',1:'Гонки'}),combo({255:'Нет',**BUTTONS})]
         for name,w in zip(['Назначение','Кнопка включения','Активация','Компенсация мёртвой зоны','Чувствительность X','Чувствительность Y','Режим','Вторая кнопка'],controls):f.addRow(name,w)
-        self.fields['motion']=controls;l.addStretch()
+        self.fields['motion']=controls
+        advanced=QCheckBox('Дополнительные параметры')
+        for i in (3,7):f.setRowVisible(controls[i],False)
+        advanced.toggled.connect(lambda visible:[f.setRowVisible(controls[i],visible) for i in (3,7)])
+        l.addWidget(advanced);l.addStretch()
     def vibration_page(self):
         l=self.page('Диапазоны моторов: 0…255; сила: 0…100. Изменения касаются сохранённых настроек, тестовая вибрация не запускается.')
         f=self.group(l,'Вибрация');controls=[]
@@ -180,11 +225,12 @@ class Window(QMainWindow):
         l.addWidget(label('Папка копий: '+str(C.DATA/'backups'),True))
         l.addWidget(label('Безопасность: только Direwolf 3 и профиль 3.1; проверка изменений; резервная копия; контроль RAM до сохранения; полное повторное чтение. Неизвестные байты, служебные поля и прошивка защищены.'))
         l.addWidget(label('Нет функций прошивки/DFU, смены драйверов, сброса устройства и произвольных HID-команд. LED/RGB и адаптивные триггеры других моделей не предлагаются как функции Direwolf 3.',True));l.addStretch()
-    def navigate(self,row):self.stack.setCurrentIndex(row);self.heading.setText(self.nav.item(row).text() if row else 'Direwolf 3')
+    def navigate(self,row):
+        if row>=0:self.stack.setCurrentIndex(row);self.heading.setText(self.nav.item(row).text())
     def slot_changed(self):
         self.apply_button.setEnabled(False);self.status.setText('Выбран другой слот. Нажми «Подключить / перечитать». Чтение слота может менять текущий профиль устройства.')
     def set_busy(self,busy):
-        self.read_button.setEnabled(not busy);self.slot.setEnabled(not busy);self.stack.setEnabled(not busy)
+        self.read_button.setText('Чтение…' if busy else 'Прочитать геймпад');self.apply_button.setText('Подожди…' if busy else 'Сохранить');self.discard_button.setEnabled(not busy and self.cfg is not None);self.read_button.setEnabled(not busy);self.slot.setEnabled(not busy);self.stack.setEnabled(not busy and self.cfg is not None)
         self.apply_button.setEnabled(not busy and self.cfg is not None and self.loaded_slot==self.slot.currentData())
     def run_job(self,fn,callback):
         if self.job and self.job.isRunning():return
@@ -208,8 +254,8 @@ class Window(QMainWindow):
         slot=self.slot.currentData();self.run_job(lambda:C.read(slot),lambda result:self.loaded(result,slot))
     def loaded(self,result,slot):
         self.info,self.cfg=result;self.loaded_slot=slot;self.populate(self.cfg)
-        self.device_text.setText(f'{self.info.model_name} · USB {self.info.mode} · прошивка {self.info.firmware}\nПрофиль {slot+1} · 840 байт · протокол 3.1 · батарея: код {self.info.battery} (не проценты)')
-        self.status.setText(f'Профиль прочитан через {self.info.mode}. '+('xpad возвращён, геймпад доступен играм.' if self.info.mode=='XInput' else 'Можно редактировать настройки.'));self.changes.setText('На геймпад ничего не записано.')
+        self.device_text.setText(f'{self.info.model_name} · USB {self.info.mode} · прошивка {self.info.firmware}\nПрофиль {slot+1} · настройки загружены')
+        self.status.setText(f'Профиль прочитан через {self.info.mode}. '+('xpad возвращён, геймпад доступен играм.' if self.info.mode=='XInput' else 'Можно редактировать настройки.'));self.changes.setText('На геймпад ничего не записано.');self.update_pending()
     def populate(self,cfg):
         self.title_edit.setText(cfg.title);self.initial={'title':cfg.title,'keys':{}}
         for k,widgets in self.key_widgets.items():
@@ -241,7 +287,7 @@ class Window(QMainWindow):
             changes=self.collect();new=patch(self.cfg,changes);n=len(diff(self.cfg.to_bytes(),new.to_bytes()))
             if not n:self.status.setText('Нет изменений для записи.');return
             persist=not self.ram.isChecked();mode='сохранение в память' if persist else 'только RAM'
-            if QMessageBox.question(self,'Применить настройки',f'Профиль {self.loaded_slot+1}: {n} изменённых байт, {mode}.\nРазделы: {", ".join(changes)}\nКопия будет сохранена автоматически. Продолжить?')!=QMessageBox.Yes:return
+            if QMessageBox.question(self,'Применить настройки',f'Профиль {self.loaded_slot+1}: {n} изменённых байт, {mode}.\nРазделы: {', '.join({'keys':'Кнопки','motion':'Гироскоп','title':'Название','left_stick':'Левый стик','right_stick':'Правый стик','left_trigger':'LT','right_trigger':'RT','vibration':'Вибрация','macros':'Макросы'}.get(k,k) for k in changes)}\nКопия будет сохранена автоматически. Продолжить?')!=QMessageBox.Yes:return
             self.run_job(lambda:C.apply(self.cfg.to_bytes(),new.to_bytes(),self.loaded_slot,persist),self.applied)
         except Exception as e:self.error(str(e))
     def applied(self,result):
