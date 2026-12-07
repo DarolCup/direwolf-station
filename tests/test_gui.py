@@ -18,7 +18,7 @@ class GuiTests(unittest.TestCase):
         self.w=Window();self.w.show()
         cfg=validate_blob((Path(__file__).parent/'fixtures/direwolf3_slot0_840.bin').read_bytes())
         self.w.loaded((DeviceInfo(95,b'\0'*4,'5.3.1.4',(0,0),4,2,1,5),cfg),0)
-        self.app.processEvents()
+        self.w.set_busy(False);self.app.processEvents()
     def tearDown(self):
         self.w.cfg=None;self.w.close();self.noauto.stop()
     def test_initial_no_mutations(self):self.assertEqual(self.w.collect(),{})
@@ -65,3 +65,33 @@ class GuiTests(unittest.TestCase):
         self.w.show_test()
         self.assertEqual(self.w.stack.currentIndex(),5)
         self.assertEqual(self.w.service.currentIndex(),2)
+
+    def test_macro_draft_cannot_be_silently_saved(self):
+        from flydigi.macro_ui import MacroBuilder
+        b=self.w.findChild(MacroBuilder);b.table.cellWidget(1,0).setValue(500)
+        with self.assertRaises(ValueError):self.w.collect()
+        self.w.discard();self.assertEqual(self.w.collect(),{});self.assertFalse(b.dirty)
+    def test_profile_mismatch_blocks_editor_and_restores(self):
+        self.w.slot.setCurrentIndex(1);self.assertFalse(self.w.stack.isEnabled())
+        self.w.slot.setCurrentIndex(0);self.assertTrue(self.w.stack.isEnabled())
+        self.assertEqual(self.w.collect(),{})
+    def test_busy_locks_ram_and_artwork(self):
+        self.w.set_busy(True)
+        for control in (self.w.ram,self.w.pad,self.w.profiles,self.w.tabs):self.assertFalse(control.isEnabled())
+    def test_pad_selects_mapping_without_edit(self):
+        self.w.select_control(18)
+        self.assertEqual(self.w.nav.currentRow(),1);self.assertEqual(self.w.pad.selected,18)
+        self.assertEqual(self.w.collect(),{})
+    def test_curve_drag_updates_only_curve_editor(self):
+        from flydigi.curve_view import ResponseCurve
+        from PySide6.QtTest import QTest
+        from PySide6.QtCore import Qt,QPointF
+        self.w.nav.setCurrentRow(2);self.app.processEvents()
+        curve=next(c for c in self.w.findChildren(ResponseCurve) if c.controls is self.w.fields['left_stick'])
+        start=curve.pos(curve.points()[1]).toPoint();end=curve.pos((32,80)).toPoint()
+        QTest.mousePress(curve,Qt.LeftButton,pos=start);QTest.mouseMove(curve,end);QTest.mouseRelease(curve,Qt.LeftButton,pos=end)
+        changes=self.w.collect();self.assertEqual(set(changes),{'left_stick'})
+        self.assertEqual(changes['left_stick'][0],3)
+        self.assertAlmostEqual(changes['left_stick'][2],32,delta=1)
+        self.assertAlmostEqual(changes['left_stick'][3],80,delta=1)
+        self.assertAlmostEqual(curve.plot().width(),curve.plot().height())

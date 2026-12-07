@@ -43,3 +43,25 @@ and other Vader features are omitted rather than represented as fake controls.
 Viewport matrix now 1000×760, 1440×940, 1900×1000; scroll lower content and keep
 footer visible. Profile clicks select the slot but do not trigger USB exchange.
 The explicit Read action and existing hardware safety rules remain authoritative.
+
+## Detail and interaction pass 0.5.0
+
+The reference-led composition remains. Hero maximum 500px with 5:5 stretch
+relative to the settings workspace; 1000px minimum window width. Controller is
+original procedural artwork (pad_view.py), with geometry/shading/texture colors
+kept as illustration-local values. Hover and selection accent are #6f8aff.
+Clickable artwork selects a key, while native table controls remain the keyboard
+alternative. On the stick tab, L3/R3 select the side without remapping a key.
+
+Response plot is square, with ten intervals, percent labels and draggable points.
+Plot roles: canvas #191a1b; grid #303338; labels #aeb3bc; neutral #454c55;
+line #a9b5d7; handles #4668ee and #f1f3f5. Selected curve preset #283044.
+Sliders have a 4px rail, 12px handle and blue active range. Controls are 36px+.
+No inert decorative mode controls are added. Dragging only changes bound editor
+values and selects custom mode; limits keep point ordering monotonic.
+
+Draft macro edits block Save until transferred to the list or discarded. A new
+selected-but-unread profile disables the old editor; its draft survives selection.
+RAM, tabs and artwork lock during USB work. Backup access is a stable sidebar
+button; the last saved path remains in the status tooltip.
+No idle animations. Native hover/press/focus and graph drag supply state feedback.

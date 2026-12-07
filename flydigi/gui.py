@@ -39,52 +39,8 @@ class Job(QThread):
         try: self.done.emit(self.fn())
         except Exception as e: self.failed.emit(str(e))
 
-class Pad(QWidget):
-    """Original controller illustration, scaled as one unit; no proprietary assets."""
-    def __init__(self):super().__init__();self.setMinimumSize(420,240)
-    def paintEvent(self,e):
-        import math
-        p=QPainter(self);p.setRenderHint(QPainter.Antialiasing)
-        scale=min(self.width()/600,self.height()/390);p.translate((self.width()-600*scale)/2,(self.height()-390*scale)/2);p.scale(scale,scale)
-        glow=QRadialGradient(300,330,290);glow.setColorAt(0,QColor('#252e53'));glow.setColorAt(1,QColor(25,26,27,0));p.setPen(Qt.NoPen);p.setBrush(glow);p.drawEllipse(QRectF(0,120,600,290))
-        p.setPen(QPen(QColor('#777b83'),1.2));p.setBrush(QColor('#232527'))
-        for x,t in [(128,'LT'),(426,'RT')]:
-            p.drawRoundedRect(QRectF(x,8,46,48),16,16);p.drawText(QRectF(x,8,46,48),Qt.AlignCenter,t)
-        for x,t in [(130,'LB'),(388,'RB')]:
-            p.drawRoundedRect(QRectF(x,62,82,24),6,6);p.drawText(QRectF(x,62,82,24),Qt.AlignCenter,t)
-        body=QPainterPath();body.moveTo(160,94);body.cubicTo(195,69,405,69,440,94);body.cubicTo(475,122,512,310,480,338);body.cubicTo(445,367,410,304,393,287);body.cubicTo(369,268,231,268,207,287);body.cubicTo(190,304,155,367,120,338);body.cubicTo(88,310,125,122,160,94)
-        grad=QLinearGradient(0,90,0,350);grad.setColorAt(0,QColor('#101112'));grad.setColorAt(.55,QColor('#1b1d24'));grad.setColorAt(1,QColor('#11141d'));p.setBrush(grad);p.setPen(QPen(QColor('#72757b'),1.5));p.drawPath(body)
-        p.setPen(QPen(QColor('#30333b'),5));p.drawLine(199,99,300,163);p.drawLine(300,163,401,99)
-        p.setPen(QColor('#858993'));p.drawText(QRectF(260,105,80,30),Qt.AlignCenter,'DIREWOLF')
-        for x,y,name in [(186,170,'L3'),(365,238,'R3')]:
-            p.setBrush(QColor('#17191c'));p.setPen(QPen(QColor('#525963'),2));p.drawEllipse(QRectF(x-31,y-31,62,62))
-            for i in range(48):
-                angle=i*math.pi/24;p.drawLine(int(x+25*math.cos(angle)),int(y+25*math.sin(angle)),int(x+29*math.cos(angle)),int(y+29*math.sin(angle)))
-            p.setPen(QColor('#969ba4'));p.drawEllipse(QRectF(x-20,y-20,40,40));p.drawText(QRectF(x-20,y-20,40,40),Qt.AlignCenter,name)
-        p.setPen(QPen(QColor('#4668ee'),2));p.setBrush(Qt.NoBrush);p.drawEllipse(QRectF(152,136,68,68))
-        for x,y,t in [(420,146,'Y'),(393,174,'X'),(447,174,'B'),(420,202,'A'),(250,214,'↑'),(223,241,'←'),(277,241,'→'),(250,268,'↓')]:
-            p.setPen(QPen(QColor('#858993'),1.4));p.setBrush(QColor('#26282b'));p.drawEllipse(QRectF(x-13,y-13,26,26));p.drawText(QRectF(x-13,y-13,26,26),Qt.AlignCenter,t)
-        for x,t in [(238,'−'),(346,'+')]:
-            p.setPen(QColor('#737982'));p.setBrush(QColor('#202225'));p.drawRoundedRect(QRectF(x-16,124,32,19),8,8);p.drawText(QRectF(x-16,124,32,19),Qt.AlignCenter,t)
-        for x,t in [(224,'M1'),(338,'M2')]:
-            p.setPen(QPen(QColor('#737982'),1.4));p.setBrush(QColor('#1b1e23'));p.drawRoundedRect(QRectF(x,321,42,30),8,8);p.setPen(QColor('#6f8aff'));p.drawText(QRectF(x,321,42,30),Qt.AlignCenter,t)
+from .pad_view import DetailedPad as Pad
 
-class Curve(QWidget):
-    def __init__(self,controls,scale): super().__init__(); self.controls=controls; self.scale=scale; self.setMinimumHeight(155)
-    def paintEvent(self,e):
-        p=QPainter(self); p.setRenderHint(QPainter.Antialiasing)
-        r=self.rect().adjusted(20,15,-20,-20); p.setPen(QColor('#354258'))
-        for i in range(5):
-            x=r.left()+r.width()*i/4; y=r.top()+r.height()*i/4
-            p.drawLine(int(x),r.top(),int(x),r.bottom()); p.drawLine(r.left(),int(y),r.right(),int(y))
-        vals=[c.currentData() if isinstance(c,QComboBox) else c.value() for c in self.controls]
-        pts=[(vals[1],0),(vals[2],vals[3]),(vals[4],vals[5]),(vals[6],self.scale)]
-        path=QPainterPath()
-        for i,(x,y) in enumerate(pts):
-            px=r.left()+x/self.scale*r.width(); py=r.bottom()-y/self.scale*r.height()
-            if i==0:path.moveTo(px,py)
-            else:path.lineTo(px,py)
-        p.setPen(QPen(QColor('#a9b5d7'),2)); p.drawPath(path)
 
 def combo(items):
     w=QComboBox()
@@ -112,15 +68,16 @@ class Window(QMainWindow):
         self.slot=combo({i:f'Профиль {i+1}' for i in range(4)});self.slot.hide()
         self.profiles.currentRowChanged.connect(self.slot.setCurrentIndex);self.slot.currentIndexChanged.connect(self.profiles.setCurrentRow)
         self.read_button=QPushButton('Прочитать геймпад');self.read_button.clicked.connect(self.reload);side.addWidget(self.read_button)
+        backup_button=QPushButton('Резервные копии');backup_button.clicked.connect(self.open_backups);side.addWidget(backup_button)
         side.addWidget(label('USB · DInput / XInput',True));outer.addWidget(sidebar)
         main=QVBoxLayout();main.setContentsMargins(0,0,0,0);main.setSpacing(0);outer.addLayout(main,1)
-        hero=QWidget();hero.setObjectName('hero');hero.setMinimumHeight(260);hero.setMaximumHeight(410);hv=QHBoxLayout(hero);hv.setContentsMargins(24,8,24,8)
-        hv.addStretch(1);self.pad=Pad();self.pad.setMinimumWidth(420);hv.addWidget(self.pad,4);hv.addStretch(1)
-        test=QPushButton('Тест');test.clicked.connect(self.show_test);hv.addWidget(test,0,Qt.AlignTop);main.addWidget(hero,4)
+        hero=QWidget();hero.setObjectName('hero');hero.setMinimumHeight(260);hero.setMaximumHeight(500);hv=QHBoxLayout(hero);hv.setContentsMargins(24,8,24,8)
+        hv.addStretch(1);self.pad=Pad();self.pad.clicked.connect(self.select_control);self.pad.setMinimumWidth(420);hv.addWidget(self.pad,4);hv.addStretch(1)
+        test=QPushButton('Тест');test.clicked.connect(self.show_test);hv.addWidget(test,0,Qt.AlignTop);main.addWidget(hero,5)
         self.nav=QListWidget();self.nav.hide();self.nav.currentRowChanged.connect(self.navigate)
         self.heading=label('');self.heading.hide();self.tabs=QTabBar();self.tabs.setExpanding(True);self.tabs.setDrawBase(False);main.addWidget(self.tabs)
         self.stack=QStackedWidget();main.addWidget(self.stack,5)
-        self.overview();self.buttons_page();self.curve_page(True);self.curve_page(False);self.motion_page();self.vibration_page();self.macros_page();self.tester_page();self.backups_page();self.organize_pages();self.bind_quick()
+        self.overview();self.buttons_page();self.curve_page(True);self.curve_page(False);self.motion_page();self.vibration_page();self.macros_page();self.tester_page();self.backups_page();self.organize_pages();self.bind_quick();self.keys.currentCellChanged.connect(self.table_selection)
         self.tabs.currentChanged.connect(self.nav.setCurrentRow);self.nav.currentRowChanged.connect(self.tabs.setCurrentIndex)
         bottom=QWidget();footer=QHBoxLayout(bottom);footer.setContentsMargins(24,12,24,12);footer.setSpacing(12)
         self.status=label('Подключи геймпад и прочитай профиль.',True);self.changes=label('',True);text=QVBoxLayout();text.addWidget(self.status);text.addWidget(self.changes);footer.addLayout(text,1)
@@ -133,6 +90,17 @@ class Window(QMainWindow):
         from PySide6.QtGui import QShortcut,QKeySequence
         QShortcut(QKeySequence('Ctrl+S'),self,activated=lambda:self.apply_changes() if self.apply_button.isEnabled() else None)
         QTimer.singleShot(100,self.auto_connect)
+    def select_control(self,key):
+        if self.cfg is None or self.loaded_slot!=self.slot.currentData():
+            self.status.setText('Сначала прочитай выбранный профиль.');return
+        self.pad.set_selected(key)
+        if key in (14,15) and self.nav.currentRow()==2:
+            self.curve_sides['stick'].setCurrentIndex(0 if key==14 else 1);return
+        self.nav.setCurrentRow(1)
+        row=list(BUTTONS).index(key);self.keys.setCurrentCell(row,0);self.keys.scrollToItem(self.keys.item(row,0))
+        self.key_widgets[key][0].setFocus()
+    def table_selection(self,row,col,*args):
+        if row>=0:self.pad.set_selected(list(BUTTONS)[row])
     def show_test(self):
         self.nav.setCurrentRow(5);self.service.setCurrentIndex(2)
     def page(self,description):
@@ -176,7 +144,7 @@ class Window(QMainWindow):
     def update_pending(self):
         if not self.cfg:return
         try:sections=len(self.collect());text=f'Изменены разделы: {sections}' if sections else 'Нет несохранённых изменений'
-        except Exception:sections=1;text='Проверь формат макросов'
+        except Exception:sections=1;text='Проверь макросы: есть черновик или ошибка формата'
         self.changes.setText(text);self.discard_button.setEnabled(bool(sections) and not (self.job and self.job.isRunning()))
         motion=self.values(self.fields['motion']);self.gyro_summary.setText('Выключен' if motion[0]==0 else f'{"Шутер" if motion[6]==0 else "Гонки"} · {"правый" if motion[0]==2 else "левый"} стик · {BUTTONS.get(motion[1],str(motion[1]))} · {"удержание" if motion[2] else "переключение"}')
     def buttons_page(self):
@@ -191,15 +159,27 @@ class Window(QMainWindow):
     def curve_page(self,stick):
         l=self.page('')
         sides=QTabWidget();l.addWidget(sides)
+        if not hasattr(self,'curve_sides'):self.curve_sides={}
+        self.curve_sides['stick' if stick else 'trigger']=sides
         for side,caption in [('left','Левый'),('right','Правый')]:
             key=side+('_stick' if stick else '_trigger');box=QWidget();v=QHBoxLayout(box);v.setContentsMargins(24,16,24,16);v.setSpacing(24)
             controls=[combo({0:'По умолчанию',1:'Мгновенно',2:'Задержка',3:'Пользовательская'}) if stick else combo({0:'Обычный'})]+[number(0,127 if stick else 255) for _ in range(6)]
-            left=QVBoxLayout();left.setSpacing(16);left.addWidget(label('Кривая чувствительности',True));left.addWidget(controls[0])
+            left=QVBoxLayout();left.setSpacing(16);left.addWidget(label('Кривая чувствительности',True))
+            if stick:
+                presets=QGridLayout();presets.setSpacing(8)
+                for index,text in enumerate(['По умолчанию','Мгновенно','Задержка','Своя кривая']):
+                    button=QPushButton(text);button.setObjectName('curvePreset');button.setCheckable(True);button.setChecked(index==0)
+                    button.clicked.connect(lambda checked=False,index=index,c=controls[0]:(c.setCurrentIndex(index),c.activated.emit(index)))
+                    controls[0].currentIndexChanged.connect(lambda value,index=index,b=button:b.setChecked(value==index))
+                    presets.addWidget(button,index//2,index%2)
+                left.addLayout(presets);controls[0].hide()
+            else:left.addWidget(controls[0])
             advanced=QGroupBox('Опорные точки');advanced.setCheckable(True);advanced.setChecked(False);form=QFormLayout(advanced)
             for i,name in zip(range(2,6),['Точка 1 · X','Точка 1 · Y','Точка 2 · X','Точка 2 · Y']):form.addRow(name,controls[i]);form.setRowVisible(controls[i],False)
             advanced.toggled.connect(lambda visible,f=form,cs=controls:[f.setRowVisible(cs[i],visible) for i in range(2,6)])
             left.addWidget(advanced);left.addStretch();v.addLayout(left,1)
-            curve=Curve(controls,127 if stick else 255);curve.setMinimumWidth(180);curve.setMinimumHeight(240);curve.setMaximumHeight(360);v.addWidget(curve,1,Qt.AlignTop)
+            from .curve_view import ResponseCurve
+            curve=ResponseCurve(controls,127 if stick else 255);curve.setMinimumWidth(180);curve.setMinimumHeight(340);curve.setMaximumHeight(360);v.addWidget(curve,1,Qt.AlignTop)
             right=QVBoxLayout();right.setSpacing(16);right.addWidget(label('Активная зона '+('стика' if stick else 'триггера')))
             for i,name in [(1,'Центр · мёртвая зона'),(6,'Край · конец диапазона')]:
                 right.addWidget(label(name,True));right.addWidget(controls[i]);slider=QSlider(Qt.Horizontal);slider.setRange(0,127 if stick else 255);slider.valueChanged.connect(controls[i].setValue);controls[i].valueChanged.connect(slider.setValue);right.addWidget(slider)
@@ -220,7 +200,7 @@ class Window(QMainWindow):
         for title,mode in [('Выключить', 'off'),('Шутер · переключать Y','fps'),('Гонки · переключать Y','racing')]:
             b=QPushButton(title);b.clicked.connect(lambda checked=False,mode=mode:self.gyro_preset(mode));row.addWidget(b)
         l.addLayout(row)
-        l.addWidget(label('Быстрые настройки изменяют редактор. Для записи нажми «Применить». В режиме удержания движение действует, пока нажата выбранная кнопка; в режиме переключения повторное нажатие выключает гироскоп.',True))
+        l.addWidget(label('Быстрые настройки изменяют редактор. Для записи нажми «Сохранить». В режиме удержания движение действует, пока нажата выбранная кнопка; в режиме переключения повторное нажатие выключает гироскоп.',True))
         f=self.group(l,'Гироскоп');controls=[combo({0:'Выключен',1:'Левый стик',2:'Правый стик'}),combo({255:'Нет',**BUTTONS}),combo({0:'Переключение',1:'Удержание'}),number(),number(),number(),combo({0:'FPS',1:'Гонки'}),combo({255:'Нет',**BUTTONS})]
         for name,w in zip(['Назначение','Кнопка включения','Активация','Компенсация мёртвой зоны','Чувствительность X','Чувствительность Y','Режим','Вторая кнопка'],controls):f.addRow(name,w)
         self.fields['motion']=controls
@@ -253,7 +233,7 @@ class Window(QMainWindow):
         self.live=QPlainTextEdit();self.live.setReadOnly(True);l.addWidget(self.live)
         b=QPushButton('Найти геймпад для теста');b.clicked.connect(self.open_js);l.addWidget(b);l.addStretch()
     def backups_page(self):
-        l=self.page('Перед каждой записью создаётся полная копия профиля. Импорт сначала загружает изменения в редактор; запись выполняется только через «Применить».')
+        l=self.page('Перед каждой записью создаётся полная копия профиля. Импорт сначала загружает изменения в редактор; запись выполняется только через «Сохранить».')
         for title,handler in [('Экспортировать прочитанный профиль',self.export),('Импортировать настройки из копии',self.import_backup),('Открыть папку резервных копий',self.open_backups)]:
             b=QPushButton(title);b.clicked.connect(handler);l.addWidget(b)
         l.addWidget(label('Папка копий: '+str(C.DATA/'backups'),True))
@@ -262,9 +242,9 @@ class Window(QMainWindow):
     def navigate(self,row):
         if row>=0:self.stack.setCurrentIndex(row);self.heading.setText(self.nav.item(row).text())
     def slot_changed(self):
-        self.apply_button.setEnabled(False);self.status.setText('Выбран другой слот. Нажми «Подключить / перечитать». Чтение слота может менять текущий профиль устройства.')
+        self.apply_button.setEnabled(False);self.stack.setEnabled(self.cfg is not None and self.loaded_slot==self.slot.currentData());self.status.setText(f'Выбран профиль {self.slot.currentData()+1}. Сначала прочитай его; прежние правки сохранены в редакторе.')
     def set_busy(self,busy):
-        self.read_button.setText('Чтение…' if busy else 'Прочитать геймпад');self.apply_button.setText('Подожди…' if busy else 'Сохранить');self.discard_button.setEnabled(not busy and self.cfg is not None);self.read_button.setEnabled(not busy);self.slot.setEnabled(not busy);self.profiles.setEnabled(not busy);self.stack.setEnabled(not busy and self.cfg is not None)
+        self.ram.setEnabled(not busy);self.tabs.setEnabled(not busy);self.pad.setEnabled(not busy);self.read_button.setText('Обмен…' if busy else 'Прочитать геймпад');self.apply_button.setText('Подожди…' if busy else 'Сохранить');self.discard_button.setEnabled(not busy and self.cfg is not None);self.read_button.setEnabled(not busy);self.slot.setEnabled(not busy);self.profiles.setEnabled(not busy);self.stack.setEnabled(not busy and self.cfg is not None and self.loaded_slot==self.slot.currentData())
         self.apply_button.setEnabled(not busy and self.cfg is not None and self.loaded_slot==self.slot.currentData())
     def run_job(self,fn,callback):
         if self.job and self.job.isRunning():return
@@ -301,6 +281,9 @@ class Window(QMainWindow):
             for w,v in zip(controls,vals):self.set_value(w,v)
         data=[{'key':m.key,'mode':m.enable,'actions':[[a.duration_ms,a.key,a.event] for a in m.actions]} for m in cfg.macros()]
         self.initial['macros']=data;self.macro_edit.setPlainText(json.dumps(data,ensure_ascii=False,indent=2))
+        from .macro_ui import MacroBuilder
+        builder=self.findChild(MacroBuilder)
+        if builder:builder.reset_from_editor()
     def set_value(self,w,v):
         if isinstance(w,QComboBox):
             idx=w.findData(v)
@@ -309,6 +292,9 @@ class Window(QMainWindow):
         else:w.setValue(v)
     def values(self,widgets):return [w.currentData() if isinstance(w,QComboBox) else w.value() for w in widgets]
     def collect(self):
+        from .macro_ui import MacroBuilder
+        builder=self.findChild(MacroBuilder)
+        if builder and builder.dirty:raise ValueError('Есть черновик макроса. Нажми «В список макросов» перед сохранением или отмени изменения.')
         data={'title':self.title_edit.text(),**{k:self.values(w) for k,w in self.fields.items()}}
         data={k:v for k,v in data.items() if v!=self.initial[k]}
         keys={str(k):self.values(w) for k,w in self.key_widgets.items() if self.values(w)!=self.initial['keys'][str(k)]}
@@ -325,7 +311,7 @@ class Window(QMainWindow):
             self.run_job(lambda:C.apply(self.cfg.to_bytes(),new.to_bytes(),self.loaded_slot,persist),self.applied)
         except Exception as e:self.error(str(e))
     def applied(self,result):
-        path,self.cfg=result;self.populate(self.cfg);self.status.setText('Запись и повторное чтение совпали. '+('XInput / xpad восстановлен.' if self.info.mode=='XInput' else ''));self.changes.setText('Копия: '+str(path))
+        path,self.cfg=result;self.populate(self.cfg);self.status.setText('Запись и повторное чтение совпали. '+('XInput / xpad восстановлен.' if self.info.mode=='XInput' else ''));self.status.setToolTip('Резервная копия: '+str(path));self.changes.setText('Копия: '+str(path))
     def export(self):
         if not self.cfg:return self.error('Сначала прочитай профиль.')
         path=C.backup(self.cfg.to_bytes(),self.info,self.loaded_slot);self.status.setText('Экспорт: '+str(path))
@@ -336,8 +322,8 @@ class Window(QMainWindow):
         try:
             saved=C.load_backup(path,self.info.device_id)
             # Keep current snapshot as concurrency baseline; imported values become pending edits.
-            old_initial=self.initial;self.populate(saved);self.initial=old_initial
-            self.status.setText('Настройки импортированы в редактор. Нажми «Применить» для записи.')
+            old_initial=self.initial;self.populate(saved);self.initial=old_initial;self.profiles.item(self.loaded_slot).setText(f'{self.loaded_slot+1}    {self.cfg.title or "Профиль"}')
+            self.status.setText('Настройки импортированы в редактор. Нажми «Сохранить» для записи.')
         except Exception as e:self.error(str(e))
     def open_backups(self):
         from PySide6.QtGui import QDesktopServices
@@ -401,6 +387,11 @@ QPushButton { background:#232526; border:1px solid #454c55; border-radius:6px; }
 QPushButton#primary { background:#4668ee; color:#ffffff; }
 QPushButton:hover { border-color:#6f8aff; }
 QLineEdit,QComboBox,QSpinBox,QPlainTextEdit { background:#202223; border-radius:4px; }
+QPushButton#curvePreset:checked { background:#283044; border-color:#6f8aff; }
+QSlider::groove:horizontal { height:4px; background:#454c55; border-radius:2px; }
+QSlider::sub-page:horizontal { background:#4668ee; border-radius:2px; }
+QSlider::handle:horizontal { width:12px; margin:-6px 0; background:#6f8aff; border:1px solid #b0b8c2; border-radius:3px; }
 '''
 
 if __name__=='__main__':raise SystemExit(main())
+
