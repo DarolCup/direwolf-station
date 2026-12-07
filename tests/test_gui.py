@@ -38,8 +38,8 @@ class GuiTests(unittest.TestCase):
 
     def test_gyro_presets_and_disable(self):
         self.w.gyro_preset('fps')
-        self.assertEqual(self.w.collect()['motion'],[2,12,1,8,25,20,0,255])
+        self.assertEqual(self.w.collect()['motion'],[2,8,0,8,25,20,0,0])
         self.w.gyro_preset('racing')
-        self.assertEqual(self.w.collect()['motion'],[1,8,0,8,25,20,1,255])
+        self.assertEqual(self.w.collect()['motion'],[1,8,0,8,25,20,1,0])
         self.w.gyro_preset('off')
         self.assertEqual(self.w.collect()['motion'][0],0)

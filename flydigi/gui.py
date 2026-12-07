@@ -142,7 +142,7 @@ class Window(QMainWindow):
     def motion_page(self):
         l=self.page('Гироскоп обрабатывает сам геймпад: поворот → правый стик для прицеливания, наклон → левый стик для руля. Кнопка активации работает на геймпаде; приложение можно закрыть после сохранения.')
         row=QHBoxLayout()
-        for title,mode in [('Выключить', 'off'),('Шутер · удерживать LT','fps'),('Гонки · переключать Y','racing')]:
+        for title,mode in [('Выключить', 'off'),('Шутер · переключать Y','fps'),('Гонки · переключать Y','racing')]:
             b=QPushButton(title);b.clicked.connect(lambda checked=False,mode=mode:self.gyro_preset(mode));row.addWidget(b)
         l.addLayout(row)
         l.addWidget(label('Быстрые настройки изменяют редактор. Для записи нажми «Применить». В режиме удержания движение действует, пока нажата выбранная кнопка; в режиме переключения повторное нажатие выключает гироскоп.',True))
@@ -193,7 +193,7 @@ class Window(QMainWindow):
     def gyro_preset(self,mode):
         controls=self.fields['motion']
         if mode=='off':self.set_value(controls[0],0);return
-        vals=[2,12,1,8,25,20,0,255] if mode=='fps' else [1,8,0,8,25,20,1,255]
+        vals=[2,8,0,8,25,20,0,0] if mode=='fps' else [1,8,0,8,25,20,1,0]
         for w,v in zip(controls,vals):self.set_value(w,v)
     def auto_connect(self):
         from .xinput import candidates
